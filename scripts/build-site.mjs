@@ -67,6 +67,7 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Check ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
+const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en-US"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -74,7 +75,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <link rel="canonical" href="${esc(siteUrl + canonicalPath)}">
 <meta property="og:type" content="${isHome ? "website" : "article"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta name="google-site-verification" content="${esc(config.gscVerification)}">
-<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}
+<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}${cfAnalytics}
 </head><body>
 <header class="site-header"><div class="container nav-inner">
   <a class="brand" href="/"><span class="brand-mark" style="border-bottom-color:#0284c7;">SC</span><span>${esc(config.brand)}</span></a>
@@ -83,7 +84,7 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
 <main>${body}</main>
 <footer class="site-footer"><div class="container"><div class="footer-grid">
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free US LLC vs S-Corp tax savings calculator covering all 50 states + DC. 100% browser-side, zero cookies.</p><a href="/downloads/us-1099-estimated-tax-2027.ics" download>Download IRS 2027 Deadlines .ics</a></div>
-  <div><h4>US Tax Guides</h4><ul><li><a href="/">LLC vs S-Corp Calculator</a></li><li><a href="/reasonable-salary/">IRS Reasonable Salary Guide</a></li><li><a href="/1099-quarterly-taxes/">1099 Quarterly Estimated Tax</a></li><li><a href="/cpa-partners/">CPA White-Label Pack (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
+  <div><h4>US Tax Guides</h4><ul><li><a href="/">LLC vs S-Corp Calculator</a></li><li><a href="/reasonable-salary/">IRS Reasonable Salary Guide</a></li><li><a href="/1099-quarterly-taxes/">1099 Quarterly Estimated Tax</a></li><li><a href="/cpa-partners/">CPA White-Label Pack (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Top States</h4><ul>${["california", "texas", "florida", "new-york", "wyoming", "washington"].map((s) => { const st = states.find((x) => x.slug === s); return `<li><a href="/states/${st.slug}/">${esc(st.name)}</a></li>`; }).join("")}</ul></div>
 </div><div class="footer-legal"><p style="margin:0;">Informational estimates only — consult a licensed US CPA before filing Form 2553. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
 <script type="module" src="/assets/app.js"></script></body></html>`;
@@ -191,6 +192,19 @@ reg("/embed/", layout({
 
 writeOut("embed/widget/index.html", `<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>S-Corp Mini Calculator</title><meta name="description" content="Embeddable LLC vs S-Corp tax widget."><link rel="stylesheet" href="/assets/styles.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "S-Corp Mini Widget" })}</script></head><body style="background:#fff;padding:12px;"><div class="card" data-scorp-calc style="box-shadow:none;padding:14px;"><h2 style="margin:0 0 8px;font-size:1rem;">Quick S-Corp Tax Savings</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="field" style="margin:0;"><label for="wP">Profit ($)</label><input id="wP" type="number" data-field="profit" value="120000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div><div class="field" style="margin:0;"><label for="wS">Salary ($)</label><input id="wS" type="number" data-field="salary" value="60000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div></div><div data-out="banner" class="mtd-banner tone-safe" style="margin:8px 0;"></div><div style="text-align:right;font-size:0.8rem;"><a href="${esc(siteUrl)}/" target="_blank" rel="noopener">All 50 States &rarr;</a></div></div><script type="module" src="/assets/app.js"></script></body></html>`);
 sitemap.push({ loc: `${siteUrl}/embed/widget/`, lastmod: config.lastUpdated, changefreq: "monthly", priority: "0.4" });
+
+reg("/partners/", layout({
+  title: `Partners, Direct Sponsorships & 40% Affiliates | ${config.brand}`,
+  description: "Partner with SCorpShift US: sponsor 50-state LLC vs S-Corp calculator pages, license our CPA white-label suite, or earn 40% Payhip affiliate commissions.",
+  canonicalPath: "/partners/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebPage", name: "SCorpShift US Partners & Sponsorships", url: `${siteUrl}/partners/` }],
+  body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">Direct B2B Sponsorships &bull; White-Label &bull; 40% Affiliate</div><h1>Partner With ${esc(config.brand)}</h1><p class="lead">Reach US freelancers, creators, agencies &amp; CPAs comparing LLC vs S-Corp elections across all 50 states + DC.</p></div></section>
+  <section class="section"><div class="container"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+    <div class="card"><h3>Direct B2B Sponsorships</h3><p>Place your payroll, S-Corp formation, or US business banking brand across all ${states.length} state calculator pages.</p><p style="font-weight:700;color:var(--navy);">From £599/mo &bull; Direct invoice</p>${config.contactEmail ? `<a class="btn btn-primary btn-sm" href="mailto:${esc(config.contactEmail)}?subject=SCorpShift%20US%20Sponsorship">Enquire Now &rarr;</a>` : `<a class="btn btn-secondary btn-sm" href="/toolkit/">View Live Packs &rarr;</a>`}</div>
+    <div class="card"><h3>CPA White-Label Suite</h3><p>Deliver unbranded S-Corp Excel calculators and advisory emails to unlimited US business clients.</p><p style="font-weight:700;color:var(--navy);">£${config.tier2LaunchPriceGbp} one-off &bull; Unlimited clients</p><a class="btn btn-secondary btn-sm" href="/cpa-partners/">View CPA Suite &rarr;</a></div>
+    <div class="card"><h3>40% Payhip Affiliate Program</h3><p>Share SCorpShift US tax kits (£${config.tier1LaunchPriceGbp}–£${config.tier2LaunchPriceGbp}) with US creator/freelance audiences and earn 40% per sale.</p><p style="font-weight:700;color:var(--navy);">£0 to join &bull; Monthly payouts</p><a class="btn btn-primary btn-sm" href="${esc(config.payhipAffiliateUrl || config.payhipStoreUrl)}" target="_blank" rel="noopener">Open Payhip Store &rarr;</a></div>
+  </div></div></section>`,
+}), { priority: "0.6" });
 
 writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
 writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
