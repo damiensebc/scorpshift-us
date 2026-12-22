@@ -1,0 +1,199 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { calculateSCorpSavings } from "../src/lib/scorpEngine.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = path.join(ROOT, "dist");
+const config = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "site.config.json"), "utf8"));
+const states = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "us-states.json"), "utf8"));
+const siteUrl = config.siteUrl.replace(/\/+$/, "");
+
+const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const fmt = (n) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(Number(n) || 0);
+const ensureDir = (d) => fs.mkdirSync(d, { recursive: true });
+const writeOut = (rel, c) => { const f = path.join(DIST, rel); ensureDir(path.dirname(f)); fs.writeFileSync(f, c, "utf8"); };
+const copyFile = (s, d) => { const f = path.join(DIST, d); ensureDir(path.dirname(f)); fs.copyFileSync(path.join(ROOT, s), f); };
+
+if (fs.existsSync(DIST)) fs.rmSync(DIST, { recursive: true, force: true });
+ensureDir(DIST);
+copyFile("src/assets/styles.css", "assets/styles.css");
+copyFile("src/assets/app.js", "assets/app.js");
+copyFile("src/lib/scorpEngine.mjs", "assets/scorpEngine.mjs");
+
+writeOut("downloads/us-1099-estimated-tax-2027.ics", `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SCorpShift US//IRS 1099 Deadlines//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:q4-2026@scorpshift-us
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270115
+SUMMARY:IRS Q4 2026 Estimated Tax Payment Due (Form 1040-ES)
+END:VEVENT
+BEGIN:VEVENT
+UID:scorp-1120s@scorpshift-us
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270315
+SUMMARY:S-Corp Tax Return (Form 1120-S) & Form 2553 Deadline
+END:VEVENT
+BEGIN:VEVENT
+UID:q1-2027@scorpshift-us
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270415
+SUMMARY:IRS Q1 2027 Estimated Tax Due
+END:VEVENT
+BEGIN:VEVENT
+UID:q2-2027@scorpshift-us
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270615
+SUMMARY:IRS Q2 2027 Estimated Tax Due
+END:VEVENT
+BEGIN:VEVENT
+UID:q3-2027@scorpshift-us
+DTSTAMP:20261222T000000Z
+DTSTART;VALUE=DATE:20270915
+SUMMARY:IRS Q3 2027 Estimated Tax Due
+END:VEVENT
+END:VCALENDAR
+`);
+
+const sitemap = [];
+const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) => {
+  const norm = route === "/" ? "/" : `/${route.replace(/^\/+|\/+$/g, "")}/`;
+  writeOut(norm === "/" ? "index.html" : `${norm.slice(1)}index.html`, html);
+  sitemap.push({ loc: `${siteUrl}${norm}`, lastmod: config.lastUpdated, changefreq, priority });
+};
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Check ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
+
+const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
+<html lang="en-US"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(siteUrl + canonicalPath)}">
+<meta property="og:type" content="${isHome ? "website" : "article"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
+<meta name="google-site-verification" content="${esc(config.gscVerification)}">
+<link rel="stylesheet" href="/assets/styles.css">${ldBlocks.map(ld).join("\n")}
+</head><body>
+<header class="site-header"><div class="container nav-inner">
+  <a class="brand" href="/"><span class="brand-mark" style="border-bottom-color:#0284c7;">SC</span><span>${esc(config.brand)}</span></a>
+  <nav class="nav-links"><a href="/#states">All 50 States</a><a href="/reasonable-salary/">Reasonable Salary</a><a href="/1099-quarterly-taxes/">1099 Deadlines</a><a href="/cpa-partners/">CPAs</a><a class="btn btn-primary btn-sm" href="/toolkit/">S-Corp Kit (£${config.tier1LaunchPriceGbp})</a></nav>
+</div></header>
+<main>${body}</main>
+<footer class="site-footer"><div class="container"><div class="footer-grid">
+  <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free US LLC vs S-Corp tax savings calculator covering all 50 states + DC. 100% browser-side, zero cookies.</p><a href="/downloads/us-1099-estimated-tax-2027.ics" download>Download IRS 2027 Deadlines .ics</a></div>
+  <div><h4>US Tax Guides</h4><ul><li><a href="/">LLC vs S-Corp Calculator</a></li><li><a href="/reasonable-salary/">IRS Reasonable Salary Guide</a></li><li><a href="/1099-quarterly-taxes/">1099 Quarterly Estimated Tax</a></li><li><a href="/cpa-partners/">CPA White-Label Pack (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
+  <div><h4>Top States</h4><ul>${["california", "texas", "florida", "new-york", "wyoming", "washington"].map((s) => { const st = states.find((x) => x.slug === s); return `<li><a href="/states/${st.slug}/">${esc(st.name)}</a></li>`; }).join("")}</ul></div>
+</div><div class="footer-legal"><p style="margin:0;">Informational estimates only — consult a licensed US CPA before filing Form 2553. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+<script type="module" src="/assets/app.js"></script></body></html>`;
+
+const calcWidget = ({ profit = 120000, salary = 60000, stateRate = 0.05, stateFee = 0, heading = "LLC vs S-Corp Net Tax Savings Calculator" } = {}) => `<div class="card" data-scorp-calc id="calculator">
+  <h2 style="margin-top:0;">${esc(heading)}</h2>
+  <div class="two-col" style="margin-bottom:14px;">
+    <div>
+      <div class="field"><label for="scProfit">Annual Net Business Profit ($)</label><input id="scProfit" type="number" step="5000" data-field="profit" value="${profit}" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+      <div class="field"><label for="scSal">S-Corp Reasonable W-2 Salary ($)</label><input id="scSal" type="number" step="2500" data-field="salary" value="${salary}" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+    </div>
+    <div>
+      <div class="field"><label for="scRate">State Income Tax Rate (decimal, e.g. 0.05 = 5%)</label><input id="scRate" type="number" step="0.005" data-field="stateRate" value="${stateRate}" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+      <div class="field"><label for="scOv">Annual Payroll + Form 1120-S Overhead ($)</label><input id="scOv" type="number" step="200" data-field="overhead" value="1800" style="width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></div>
+      <input type="hidden" data-field="stateFee" value="${stateFee}">
+    </div>
+  </div>
+  <div data-out="banner" class="mtd-banner tone-safe" style="margin-bottom:14px;"></div>
+  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:0;">
+    <div class="kpi-box"><div class="kpi-label">LLC SE Tax (15.3%)</div><div class="kpi-value" data-out="llcSe">$0</div></div>
+    <div class="kpi-box"><div class="kpi-label">S-Corp FICA (W-2)</div><div class="kpi-value" data-out="scorpFica">$0</div><div style="font-size:0.78rem;color:var(--ink-soft);">Salary ratio: <span data-out="salRatio">50%</span></div></div>
+    <div class="kpi-box highlight"><div class="kpi-label">Net Annual Savings</div><div class="kpi-value" data-out="netSave">$0</div><div style="font-size:0.78rem;color:var(--ink-soft);"><span data-out="moSave">$0</span>/mo after overhead</div></div>
+    <div class="kpi-box"><div class="kpi-label">Quarterly Tax Reserve</div><div class="kpi-value" data-out="qReserve">$0</div><div style="font-size:0.78rem;color:var(--ink-soft);">Distributions: <span data-out="dist">$0</span></div></div>
+  </div>
+</div>`;
+
+reg("/", layout({
+  isHome: true,
+  title: `SCorpShift US — LLC vs S-Corp Tax Savings Calculator (All 50 States)`,
+  description: "Free US LLC vs S-Corp calculator for freelancers, creators & agencies. Model 15.3% SE tax vs reasonable salary, state fees & Form 2553 savings across 50 states + DC.",
+  canonicalPath: "/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "SCorpShift US LLC vs S-Corp Calculator", url: `${siteUrl}/`, applicationCategory: "FinanceApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }],
+  body: `<section class="hero"><div class="container">
+    <div class="eyebrow">US Freelancers, Creators &amp; Agencies &bull; 50 States + DC</div>
+    <h1>How Much Can an S-Corp Save You vs a Single-Member LLC?</h1>
+    <p class="lead">Model 15.3% self-employment tax vs reasonable W-2 salary, state minimum franchise fees, and payroll overhead — instantly, free, and 100% private.</p>
+    <div class="btn-row"><a class="btn btn-primary" href="#calculator">Run S-Corp Savings Check</a><a class="btn btn-secondary" href="/toolkit/">Get S-Corp &amp; 1099 Kit (£${config.tier1LaunchPriceGbp})</a><a class="btn btn-secondary" href="/downloads/us-1099-estimated-tax-2027.ics" download>Free IRS .ics Deadlines</a></div>
+  </div></section>
+  <section class="section"><div class="container">${calcWidget()}</div></section>
+  <section class="section" id="states" style="padding-top:0;"><div class="container">
+    <h2>Browse All ${states.length} US State S-Corp Calculators</h2>
+    <input type="search" data-dir-search placeholder="Search state (e.g. California, Texas, Florida, New York)..." style="width:100%;max-width:480px;padding:11px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);margin-bottom:8px;">
+    <p data-dir-count style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 16px;"></p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+      ${states.map((st) => `<a class="card" data-dir-card data-search="${esc(st.name)}" href="/states/${st.slug}/" style="padding:14px;display:block;"><div style="font-weight:700;color:var(--navy);">${esc(st.name)}</div><div style="font-size:0.8rem;color:var(--ink-soft);">Tax: ${(st.rate * 100).toFixed(2)}% &bull; Fee: ${fmt(st.fee)}/yr</div></a>`).join("\n      ")}
+    </div>
+  </div></section>
+  <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Top US S-Corp Formation, Payroll &amp; Banking Tools</h2>${affGrid()}</div></section>`,
+}), { priority: "1.0", changefreq: "weekly" });
+
+for (const st of states) {
+  const sample = calculateSCorpSavings({ netProfit: 120000, reasonableSalary: 60000, stateTaxRate: st.rate, stateAnnualFee: st.fee });
+  reg(`/states/${st.slug}/`, layout({
+    title: `${st.name} LLC vs S-Corp Tax Savings Calculator | ${config.brand}`,
+    description: `${st.name} S-Corp tax calculator: est. state rate ${(st.rate * 100).toFixed(2)}%, annual fee ${fmt(st.fee)}. At $120k profit, net S-Corp savings ≈ ${fmt(sample.netAnnualSavings)}/yr.`,
+    canonicalPath: `/states/${st.slug}/`,
+    ldBlocks: [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [{ "@type": "Question", name: `Is an S-Corp worth it in ${st.name} at $120,000 net profit?`, acceptedAnswer: { "@type": "Answer", text: `With a $60k reasonable salary, ${st.name} LLC vs S-Corp net savings are estimated at ${fmt(sample.netAnnualSavings)}/year after payroll overhead and the ${fmt(st.fee)} state annual fee. ${st.note}` } }] }],
+    body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">State Tax: ${(st.rate * 100).toFixed(2)}% &bull; Annual Fee: ${fmt(st.fee)}</div><h1>${esc(st.name)} LLC vs S-Corp Calculator</h1><p class="lead">${esc(st.note)}</p></div></section>
+    <section class="section"><div class="container">${calcWidget({ stateRate: st.rate, stateFee: st.fee, heading: `${st.name} Custom S-Corp Savings Model` })}<div style="margin-top:24px;"><h2>Set Up Your ${esc(st.name)} S-Corp</h2>${affGrid()}</div></div></section>`,
+  }), { priority: "0.8" });
+}
+
+reg("/reasonable-salary/", layout({
+  title: `IRS S-Corp Reasonable Salary Guide (Avoid Audit Flags) | ${config.brand}`,
+  description: "How US solo S-Corp owners document defensible W-2 reasonable compensation using market comps, duties & time logs.",
+  canonicalPath: "/reasonable-salary/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "Article", headline: "IRS S-Corp Reasonable Salary Guide" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>IRS Reasonable Compensation Guide</h1><p class="lead">Paying $0 salary triggers audits; overpaying wipes out S-Corp savings. Document industry wage benchmarks annually before running payroll.</p></div></section><section class="section"><div class="container">${affGrid()}</div></section>`,
+}), { priority: "0.9" });
+
+reg("/1099-quarterly-taxes/", layout({
+  title: `2027 US 1099 Quarterly Estimated Tax Deadlines (Form 1040-ES) | ${config.brand}`,
+  description: "Every IRS quarterly estimated tax due date in 2027 (Jan 15, Apr 15, Jun 15, Sep 15) plus Form 1120-S March 15 deadline.",
+  canonicalPath: "/1099-quarterly-taxes/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "Article", headline: "2027 US 1099 Estimated Tax Deadlines" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>2027 IRS 1099 &amp; S-Corp Deadlines</h1><a class="btn btn-primary" href="/downloads/us-1099-estimated-tax-2027.ics" download>Download Free .ics Calendar</a></div></section>`,
+}), { priority: "0.9" });
+
+reg("/cpa-partners/", layout({
+  title: `White-Label LLC vs S-Corp Suite for US CPAs & Bookkeepers | ${config.brand}`,
+  description: "Unlimited-client white-label S-Corp comparison workbook, reasonable salary log & 5 client advisory emails.",
+  canonicalPath: "/cpa-partners/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "Product", name: config.tier2Name, offers: { "@type": "Offer", price: String(config.tier2LaunchPriceGbp), priceCurrency: "GBP" } }],
+  body: `<section class="hero hero-compact"><div class="container"><div class="eyebrow">B2B Unlimited-Client Licence</div><h1>White-Label S-Corp Suite for CPAs &amp; Bookkeepers</h1><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get CPA Licence — £${config.tier2LaunchPriceGbp}</a></div></section>`,
+}), { priority: "0.9" });
+
+reg("/toolkit/", layout({
+  title: `SCorpShift US LLC, S-Corp & 1099 Tax Kit | ${config.brand}`,
+  description: "Excel LLC vs S-Corp modeller, Reasonable Salary audit log, 1099 expense tracker & IRS deadlines calendar.",
+  canonicalPath: "/toolkit/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "OfferCatalog", name: "SCorpShift US Digital Products" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>SCorpShift US Tax &amp; S-Corp Toolkits</h1></div></section><section class="section"><div class="container"><div class="two-col">
+    <div class="card"><div class="mtd-pill">Tier 1 &bull; Solopreneurs &amp; Creators</div><h2>£${config.tier1LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier1PriceGbp}</span></h2><h3>${esc(config.tier1Name)}</h3><ul><li>LLC vs S-Corp 3-Year Modeller (.xlsx)</li><li>1099 Deduction &amp; Quarterly Reserve Log (.xlsx)</li><li>Reasonable Salary Audit Worksheet</li><li>IRS 2027 Deadlines (.ics)</li></ul><a class="btn btn-primary" href="${esc(config.tier1CheckoutUrl)}" target="_blank" rel="noopener">Get Kit &rarr;</a></div>
+    <div class="card" style="border:2px solid var(--emerald);"><div class="mtd-pill">Tier 2 &bull; CPAs &amp; Bookkeepers</div><h2>£${config.tier2LaunchPriceGbp} <span style="font-size:0.9rem;color:var(--ink-soft);text-decoration:line-through;">£${config.tier2PriceGbp}</span></h2><h3>${esc(config.tier2Name)}</h3><ul><li>Unlimited-client white-label licence</li><li>All unbranded Excel models</li><li>5 client S-Corp advisory emails</li></ul><a class="btn btn-primary" href="${esc(config.tier2CheckoutUrl)}" target="_blank" rel="noopener">Get CPA Suite &rarr;</a></div>
+  </div></div></section>`,
+}), { priority: "0.95", changefreq: "weekly" });
+
+reg("/embed/", layout({
+  title: `Free Embeddable LLC vs S-Corp Widget | ${config.brand}`,
+  description: "Embed our zero-cookie US S-Corp tax savings calculator on your CPA, bookkeeping, or creator newsletter site.",
+  canonicalPath: "/embed/",
+  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebPage", name: "Free S-Corp Widget" }],
+  body: `<section class="hero hero-compact"><div class="container"><h1>Embed the S-Corp Savings Widget</h1></div></section><section class="section"><div class="container"><div class="card"><button type="button" class="btn btn-primary btn-sm" data-copy-target="ec" style="margin-bottom:10px;">Copy Snippet</button><pre class="code-box" id="ec">&lt;iframe src="${esc(siteUrl)}/embed/widget/" width="100%" height="340" style="border:1px solid #cbd5e1;border-radius:12px;" title="LLC vs S-Corp Calculator" loading="lazy"&gt;&lt;/iframe&gt;&lt;p style="font-size:12px;color:#64748b;"&gt;Powered by &lt;a href="${esc(siteUrl)}/" target="_blank" rel="noopener"&gt;SCorpShift US&lt;/a&gt;&lt;/p&gt;</pre></div></div></section>`,
+}));
+
+writeOut("embed/widget/index.html", `<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>S-Corp Mini Calculator</title><meta name="description" content="Embeddable LLC vs S-Corp tax widget."><link rel="stylesheet" href="/assets/styles.css"><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "S-Corp Mini Widget" })}</script></head><body style="background:#fff;padding:12px;"><div class="card" data-scorp-calc style="box-shadow:none;padding:14px;"><h2 style="margin:0 0 8px;font-size:1rem;">Quick S-Corp Tax Savings</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="field" style="margin:0;"><label for="wP">Profit ($)</label><input id="wP" type="number" data-field="profit" value="120000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div><div class="field" style="margin:0;"><label for="wS">Salary ($)</label><input id="wS" type="number" data-field="salary" value="60000" style="width:100%;padding:6px;border:1px solid var(--border-strong);border-radius:6px;"></div></div><div data-out="banner" class="mtd-banner tone-safe" style="margin:8px 0;"></div><div style="text-align:right;font-size:0.8rem;"><a href="${esc(siteUrl)}/" target="_blank" rel="noopener">All 50 States &rarr;</a></div></div><script type="module" src="/assets/app.js"></script></body></html>`);
+sitemap.push({ loc: `${siteUrl}/embed/widget/`, lastmod: config.lastUpdated, changefreq: "monthly", priority: "0.4" });
+
+writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
+writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+writeOut("_headers", `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/assets/*\n  Cache-Control: public, max-age=604800\n\n/embed/widget/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors *\n`);
+writeOut(`${config.indexNowKey}.txt`, `${config.indexNowKey}\n`);
+console.log(`Built ${sitemap.length} pages into dist/.`);

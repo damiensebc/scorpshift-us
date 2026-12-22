@@ -1,0 +1,26 @@
+{
+  "brand": "SCorpShift US",
+  "tagline": "US Freelancer & Creator LLC vs S-Corp Tax Savings Calculator (All 50 States + DC)",
+  "siteUrl": "https://scorpshift-us.pages.dev",
+  "basePath": "",
+  "lastUpdated": "2026-12-22",
+  "gscVerification": "Rkcu8-ftXbz6ZFnPO-fk5aO3X4vjRaRTdZWjolnuIgQ",
+  "indexNowKey": "f3c6e9a04d7241b8c5e3f0a1b4d6c823",
+  "payhipStoreUrl": "https://payhip.com/QuarterKitUK",
+  "tier1Name": "SCorpShift US LLC, S-Corp & 1099 Tax Kit",
+  "tier1PriceGbp": 59,
+  "tier1LaunchPriceGbp": 39,
+  "tier1CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "tier2Name": "SCorpShift CPA & Bookkeeper White-Label Suite",
+  "tier2PriceGbp": 279,
+  "tier2LaunchPriceGbp": 199,
+  "tier2CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "affiliates": [
+    { "id": "collective", "name": "Collective", "badge": "Best done-for-you S-Corp", "priceNote": "Flat monthly membership (businesses of 1)", "bestFor": "US freelancers, consultants & creators earning $80k+ who want S-Corp formation, payroll & tax filings handled.", "highlights": ["Form 2553 S-Corp election included", "Reasonable salary payroll & bookkeeping", "Business & personal tax returns"], "url": "https://www.collective.com/", "affiliateNote": "Swap with Impact/PartnerStack link ($200–$500+ CPA)" },
+    { "id": "gusto", "name": "Gusto Payroll", "badge": "Best S-Corp owner payroll", "priceNote": "From ~$49/mo + per person", "bestFor": "S-Corp owners running W-2 reasonable salary payroll and automated IRS 941/940 filings.", "highlights": ["Automated federal/state payroll tax filing", "Direct W-2 & 1099 generation", "Syncs with QuickBooks & Xero"], "url": "https://gusto.com/", "affiliateNote": "Swap with PartnerStack/Direct referral ($100–$300 CPA)" },
+    { "id": "mercury", "name": "Mercury", "badge": "$0/mo startup & LLC banking", "priceNote": "$0 monthly fee", "bestFor": "US LLCs & S-Corps separating business distributions, tax reserves & payroll accounts.", "highlights": ["No monthly maintenance fees", "Virtual debit cards & automated savings rules", "Clean accounting integrations"], "url": "https://mercury.com/", "affiliateNote": "Swap with Mercury partner link ($100–$250 CPA)" },
+    { "id": "relay", "name": "Relay Financial", "badge": "Profit First tax buckets", "priceNote": "$0/mo standard plan", "bestFor": "Solopreneurs automatically splitting 1099 payouts into Tax, Owner Pay & OpEx checking accounts.", "highlights": ["Up to 20 free checking accounts", "Automated Profit First percentage transfers", "Syncs directly with QuickBooks/Xero"], "url": "https://relayfi.com/", "affiliateNote": "Swap with PartnerStack link ($50–$150 CPA)" },
+    { "id": "quickbooks-us", "name": "QuickBooks Online US", "badge": "Most popular with CPAs", "priceNote": "Intro promos from ~$17.50/mo", "bestFor": "US LLCs tracking 1099 income, mileage, deductions & Schedule C / Form 1120-S prep.", "highlights": ["Automatic bank feeds & receipt matching", "Estimated quarterly tax reminders", "Easy CPA collaborator access"], "url": "https://quickbooks.intuit.com/pricing/", "affiliateNote": "Swap with CJ / Impact link ($55–$100+ CPA)" },
+    { "id": "northwest", "name": "Northwest Registered Agent", "badge": "Privacy LLC formation", "priceNote": "$39 + state filing fee", "bestFor": "Forming a US LLC with free registered agent service for Year 1 and privacy-first address protection.", "highlights": ["Fast state LLC filing", "Privacy by default address", "Registered agent compliance alerts"], "url": "https://www.northwestregisteredagent.com/", "affiliateNote": "Swap with ShareASale / Impact ($75–$150 CPA)" }
+  ]
+}
