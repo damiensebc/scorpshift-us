@@ -10,11 +10,11 @@
   "tier1Name": "SCorpShift US LLC, S-Corp & 1099 Tax Kit",
   "tier1PriceGbp": 59,
   "tier1LaunchPriceGbp": 39,
-  "tier1CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "tier1CheckoutUrl": "https://payhip.com/b/vcEg4",
   "tier2Name": "SCorpShift CPA & Bookkeeper White-Label Suite",
   "tier2PriceGbp": 279,
   "tier2LaunchPriceGbp": 199,
-  "tier2CheckoutUrl": "https://payhip.com/QuarterKitUK",
+  "tier2CheckoutUrl": "https://payhip.com/b/YDPtX",
   "affiliates": [
     { "id": "collective", "name": "Collective", "badge": "Best done-for-you S-Corp", "priceNote": "Flat monthly membership (businesses of 1)", "bestFor": "US freelancers, consultants & creators earning $80k+ who want S-Corp formation, payroll & tax filings handled.", "highlights": ["Form 2553 S-Corp election included", "Reasonable salary payroll & bookkeeping", "Business & personal tax returns"], "url": "https://www.collective.com/", "affiliateNote": "Swap with Impact/PartnerStack link ($200–$500+ CPA)" },
     { "id": "gusto", "name": "Gusto Payroll", "badge": "Best S-Corp owner payroll", "priceNote": "From ~$49/mo + per person", "bestFor": "S-Corp owners running W-2 reasonable salary payroll and automated IRS 941/940 filings.", "highlights": ["Automated federal/state payroll tax filing", "Direct W-2 & 1099 generation", "Syncs with QuickBooks & Xero"], "url": "https://gusto.com/", "affiliateNote": "Swap with PartnerStack/Direct referral ($100–$300 CPA)" },
