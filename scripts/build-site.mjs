@@ -68,6 +68,7 @@ const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</scri
 const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Check ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
+const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
 const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome = false }) => `<!DOCTYPE html>
 <html lang="en-US"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -86,8 +87,8 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>${esc(config.brand)}</h4><p style="color:#94a3b8;margin:0 0 10px;">Free US LLC vs S-Corp tax savings calculator covering all 50 states + DC. 100% browser-side, zero cookies.</p><a href="/downloads/us-1099-estimated-tax-2027.ics" download>Download IRS 2027 Deadlines .ics</a></div>
   <div><h4>US Tax Guides</h4><ul><li><a href="/">LLC vs S-Corp Calculator</a></li><li><a href="/reasonable-salary/">IRS Reasonable Salary Guide</a></li><li><a href="/1099-quarterly-taxes/">1099 Quarterly Estimated Tax</a></li><li><a href="/cpa-partners/">CPA White-Label Pack (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Top States</h4><ul>${["california", "texas", "florida", "new-york", "wyoming", "washington"].map((s) => { const st = states.find((x) => x.slug === s); return `<li><a href="/states/${st.slug}/">${esc(st.name)}</a></li>`; }).join("")}</ul></div>
-</div><div class="footer-legal"><p style="margin:0;">Informational estimates only — consult a licensed US CPA before filing Form 2553. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
-<script type="module" src="/assets/app.js"></script></body></html>`;
+</div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://invoicemint-90u.pages.dev/" target="_blank" rel="noopener">InvoiceMint</a><a href="https://damiensebc.github.io/stackaudit-hq/" target="_blank" rel="noopener">StackAudit HQ</a><a href="https://airegready.pages.dev/" target="_blank" rel="noopener">AIRegReady</a><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a></div><div class="footer-legal"><p style="margin:0;">Informational estimates only — consult a licensed US CPA before filing Form 2553. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+<script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const calcWidget = ({ profit = 120000, salary = 60000, stateRate = 0.05, stateFee = 0, heading = "LLC vs S-Corp Net Tax Savings Calculator" } = {}) => `<div class="card" data-scorp-calc id="calculator">
   <h2 style="margin-top:0;">${esc(heading)}</h2>
@@ -132,6 +133,17 @@ reg("/", layout({
       ${states.map((st) => `<a class="card" data-dir-card data-search="${esc(st.name)}" href="/states/${st.slug}/" style="padding:14px;display:block;"><div style="font-weight:700;color:var(--navy);">${esc(st.name)}</div><div style="font-size:0.8rem;color:var(--ink-soft);">Tax: ${(st.rate * 100).toFixed(2)}% &bull; Fee: ${fmt(st.fee)}/yr</div></a>`).join("\n      ")}
     </div>
   </div></section>
+  <section class="section" style="padding-top:0;"><div class="container"><div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;">
+    <h2 style="color:#fff;margin-top:0;">Free 2027 IRS S-Corp Form 2553 &amp; Reasonable Salary Checklist</h2>
+    <p style="color:#cbd5e1;margin:0 0 14px;">Get key Form 2553, 1040-ES quarterly dates &amp; reasonable-salary documentation tips free — zero spam.</p>
+    <form data-lead-form data-action="${esc(config.leadFormAction || "")}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <input type="email" name="email" required placeholder="you@studio.com" aria-label="Email address" style="flex:1;min-width:220px;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid #475569;">
+      <input type="hidden" name="segment" value="US LLC / S-Corp Owner">
+      <input type="hidden" name="goal" value="Free 2027 IRS S-Corp Form 2553 & Reasonable Salary Checklist">
+      <button type="submit" class="btn btn-primary">Send Free Checklist</button>
+    </form>
+    <div data-lead-out aria-live="polite" style="display:none;margin-top:10px;font-size:0.9rem;"></div>
+  </div></div></section>
   <section class="section" style="background:var(--surface-alt);"><div class="container"><h2>Top US S-Corp Formation, Payroll &amp; Banking Tools</h2>${affGrid()}</div></section>`,
 }), { priority: "1.0", changefreq: "weekly" });
 
