@@ -2,6 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { calculateSCorpSavings } from "../src/lib/scorpEngine.mjs";
+import {
+  buildDatasetJsonLd,
+  buildGeoFiles,
+  isTrackedAffiliateUrl,
+  partnerLinkAttrs,
+  renderPartnerCaptureModal,
+  sortAffiliatesTrackedFirst,
+} from "./geoAffiliateHelper.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
@@ -91,7 +99,7 @@ const reg = (route, html, { priority = "0.75", changefreq = "monthly" } = {}) =>
   sitemap.push({ loc: `${siteUrl}${norm}`, lastmod: config.lastUpdated, changefreq, priority });
 };
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
-const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${config.affiliates.map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored">Check ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
+const affGrid = () => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">${sortAffiliatesTrackedFirst(config.affiliates).map((a) => `<div class="card" style="display:flex;flex-direction:column;"><div class="mtd-pill" style="align-self:flex-start;margin-bottom:8px;">${esc(a.badge)}</div><h3 style="margin:0 0 6px;">${esc(a.name)}</h3><p style="font-size:0.84rem;color:var(--ink-soft);margin:0 0 8px;">${esc(a.priceNote)}</p><p style="font-size:0.9rem;">${esc(a.bestFor)}</p><ul style="font-size:0.86rem;padding-left:18px;">${a.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn btn-secondary btn-sm" style="margin-top:auto;" href="${esc(a.url)}" target="_blank" rel="noopener sponsored"${partnerLinkAttrs(a)}>Check ${esc(a.name)} &rarr;</a></div>`).join("")}</div>`;
 
 const cfAnalytics = config.cloudflareAnalyticsToken ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${esc(config.cloudflareAnalyticsToken)}"}'></script>` : "";
 const skimlinksScript = config.skimlinksPublisherId ? `\n<script defer src="https://s.skimresources.com/js/${esc(config.skimlinksPublisherId)}.skimlinks.js"></script>` : "";
@@ -114,6 +122,13 @@ const layout = ({ title, description, canonicalPath, ldBlocks = [], body, isHome
   <div><h4>US Tax Guides</h4><ul><li><a href="/">LLC vs S-Corp Calculator</a></li><li><a href="/reasonable-salary/">IRS Reasonable Salary Guide</a></li><li><a href="/1099-quarterly-taxes/">1099 Quarterly Estimated Tax</a></li><li><a href="/cpa-partners/">CPA White-Label Pack (£${config.tier2LaunchPriceGbp})</a></li><li><a href="/partners/">Partners &amp; Sponsorships</a></li><li><a href="/embed/">Free Embeddable Widget</a></li></ul></div>
   <div><h4>Top States</h4><ul>${["california", "texas", "florida", "new-york", "wyoming", "washington"].map((s) => { const st = states.find((x) => x.slug === s); return `<li><a href="/states/${st.slug}/">${esc(st.name)}</a></li>`; }).join("")}</ul></div>
 </div><div style="border-top:1px solid rgba(255,255,255,0.12);margin-top:20px;padding-top:14px;font-size:0.84rem;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;"><strong style="color:#e2e8f0;">Related free tools:</strong><a href="https://invoicemint-90u.pages.dev/" target="_blank" rel="noopener">InvoiceMint</a><a href="https://damiensebc.github.io/stackaudit-hq/" target="_blank" rel="noopener">StackAudit HQ</a><a href="https://airegready.pages.dev/" target="_blank" rel="noopener">AIRegReady</a><a href="https://quarterkituk.co.uk/" target="_blank" rel="noopener">QuarterKit UK</a></div><div class="footer-legal"><p style="margin:0;">Informational estimates only — consult a licensed US CPA before filing Form 2553. Some links may be affiliate links. &copy; ${new Date().getFullYear()} ${esc(config.brand)}.</p></div></div></footer>
+${renderPartnerCaptureModal({
+  brand: config.brand,
+  leadFormAction: config.leadFormAction || "",
+  toolkitUrl: "/toolkit/",
+  toolkitLabel: `S-Corp Election & Tax Kit (£${config.tier1LaunchPriceGbp})`,
+  livePartner: config.affiliates.find((a) => isTrackedAffiliateUrl(a.url)) || null,
+})}
 <script type="module" src="/assets/app.js"></script>${skimlinksScript}</body></html>`;
 
 const calcWidget = ({ profit = 120000, salary = 60000, stateRate = 0.05, stateFee = 0, heading = "LLC vs S-Corp Net Tax Savings Calculator" } = {}) => `<div class="card" data-scorp-calc id="calculator">
@@ -140,10 +155,19 @@ const calcWidget = ({ profit = 120000, salary = 60000, stateRate = 0.05, stateFe
 
 reg("/", layout({
   isHome: true,
-  title: `SCorpShift US — LLC vs S-Corp Tax Savings Calculator (All 50 States)`,
-  description: "Free US LLC vs S-Corp calculator for freelancers, creators & agencies. Model 15.3% SE tax vs reasonable salary, state fees & Form 2553 savings across 50 states + DC.",
+  title: "Free 2026/27 LLC vs S-Corp Tax Savings Calculator (50 States)",
+  description: "Free 2026/27 US LLC vs S-Corp calculator for freelancers & creators. Compare 15.3% SE tax vs reasonable salary, state fees & Form 2553 savings.",
   canonicalPath: "/",
-  ldBlocks: [{ "@context": "https://schema.org", "@type": "WebApplication", name: "SCorpShift US LLC vs S-Corp Calculator", url: `${siteUrl}/`, applicationCategory: "FinanceApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }],
+  ldBlocks: [
+    buildDatasetJsonLd({
+      config,
+      siteUrl,
+      name: "US 50-State + DC LLC vs S-Corp Tax Savings & Form 2553 Dataset",
+      description: "State franchise tax friction, SE tax vs W-2 FICA comparisons, and break-even estimates for US freelancers and 1099 contractors.",
+      keywords: ["LLC vs S-Corp", "Form 2553", "Reasonable Salary", "15.3% SE Tax", "50 States"],
+    }),
+    { "@context": "https://schema.org", "@type": "WebApplication", name: "SCorpShift US LLC vs S-Corp Calculator", url: `${siteUrl}/`, applicationCategory: "FinanceApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+  ],
   body: `<section class="hero"><div class="container">
     <div class="eyebrow">US Freelancers, Creators &amp; Agencies &bull; 50 States + DC</div>
     <h1>How Much Can an S-Corp Save You vs a Single-Member LLC?</h1>
@@ -260,7 +284,40 @@ reg("/partners/", layout({
 }), { priority: "0.6" });
 
 writeOut("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map((e) => `  <url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n")}\n</urlset>\n`);
-writeOut("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+const { llmsTxt, llmsFullTxt } = buildGeoFiles({
+  config,
+  siteUrl,
+  summary: "Free 2026/27 US LLC vs S-Corp tax savings calculator covering all 50 states + DC, 15.3% self-employment tax vs reasonable W-2 salary, state minimum fees, and IRS Form 2553 deadlines.",
+  facts: [
+    "Single-member LLC pays 15.3% self-employment tax on net profit; S-Corp pays FICA payroll tax only on reasonable W-2 salary.",
+    "IRS Form 2553 deadline for current-year S-Corp election is generally March 15.",
+    "California imposes an $800 minimum franchise tax plus 1.5% S-Corp net income tax.",
+  ],
+  tablesMd: [
+    "## Key State S-Corp Savings Benchmark ($120k Profit, $60k Salary, $1,800 Overhead)",
+    "| State | State Fee | Net Annual Savings |",
+    "| :--- | :--- | :--- |",
+    ...["texas", "florida", "california", "new-york", "wyoming", "washington"].map((slug) => {
+      const st = states.find((x) => x.slug === slug);
+      if (!st) return "";
+      const c = calculateSCorpSavings({ netProfit: 120000, reasonableSalary: 60000, stateTaxRate: st.rate || 0, stateAnnualFee: st.fee || 0, annualSCorpOverhead: 1800 });
+      return `| ${st.name} | ${fmt(st.fee || 0)} | ${fmt(c.netAnnualSavings)} |`;
+    }).filter(Boolean),
+  ].join("\n"),
+  sections: [
+    {
+      heading: "Core Guides",
+      items: [
+        { label: "50-State LLC vs S-Corp Calculator", url: `${siteUrl}/`, desc: "Compare net savings after state fees and payroll overhead." },
+        { label: "IRS Reasonable Salary Guide", url: `${siteUrl}/reasonable-salary/`, desc: "Safe-harbor considerations for S-Corp owner-employees." },
+        { label: "1099 Quarterly Estimated Taxes", url: `${siteUrl}/1099-quarterly-taxes/`, desc: "2027 IRS due dates and .ics calendar." },
+      ],
+    },
+  ],
+});
+writeOut("llms.txt", llmsTxt);
+writeOut("llms-full.txt", llmsFullTxt);
+writeOut("robots.txt", `User-agent: *\nAllow: /\nAllow: /llms.txt\nAllow: /llms-full.txt\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeOut("_headers", `/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n\n/assets/*\n  Cache-Control: public, max-age=604800\n\n/embed/widget/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors *\n`);
 writeOut(`${config.indexNowKey}.txt`, `${config.indexNowKey}\n`);
 console.log(`Built ${sitemap.length} pages into dist/.`);
